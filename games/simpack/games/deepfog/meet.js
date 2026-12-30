@@ -2,17 +2,19 @@
 // Produced by Jack Orville Rose Jr
 import * as THREE from 'three';
 import { clamp, lerp, smooth, noise2, HALF } from './route.js';
+import { HAZ } from './meet2.js';
+import { SITES } from './places2.js';
 const V = new THREE.Vector3(), W = new THREE.Vector3(), HEAD = [1, .90, .74], AMB = [1, .46, .08], RED = [1, .06, .03], WARM = [1, .64, .32], PALE = [1, .82, .55], slow = (t, T, sharp = 4) => .5 + .5 * Math.tanh(Math.sin(t * 6.28318 / T) * sharp);
 export class Meet {
-  constructor(sim, P, world, route, snd) { Object.assign(this, { sim, P, world, route, snd }); this.t = 0; this.water = 0; this.obs = []; this.msgs = []; this.stats = { waited: 0, red: 0, dip: 0, met: 0 }; }
+  constructor(sim, P, world, route, snd) { Object.assign(this, { sim, P, world, route, snd }); this.t = 0; this.water = 0; this.obs = []; this.msgs = []; this.stats = { waited: 0, red: 0, dip: 0, met: 0, room: 0, close: 0, wet: 0, dry: 0, salt: 0 }; this.ice = 0; }
   // lamp at a point of a group, in its own space
   L(g, x, y, z, c, I, R, dx, dy, dz, co, ci) { if (I < .01) return; V.set(x, y, z).applyMatrix4(g.matrixWorld); if (co != null) { W.set(dx, dy, dz).transformDirection(g.matrixWorld); this.P.lamp(V.x, V.y, V.z, c, I, R, W.x, W.y, W.z, co, ci); } else this.P.lamp(V.x, V.y, V.z, c, I, R); }
   pos(g, y = 1) { return { x: g.position.x, y: g.position.y + y, z: g.position.z }; }
   show(g, s, d, yaw, y, flat) { g.visible = true; this.P.seat(g, s, d, yaw, y, flat); g.updateMatrixWorld(true); return g; }
   skip(s) { for (const f of this.route.features) if (f.s < s - 2) f.st = { done: true }; else f.st = null; }
   update(dt, c) { // c: { car, s, v, horn, high, mode }
-    this.t += dt; const { P, route, snd, world } = this, pr = P.proto, O = this.obs; O.length = 0; P.nl = 0; for (const k in pr) pr[k].visible = false; P.loco.visible = false; let jn = null; const t = this.t; let hum = 0, humT = 0; this.home = null; this.water = 0; snd.pass.set(0); snd.rail.set(0); snd.river.set(0);
-    for (const f of route.features) { const rel = f.s - c.s; if (rel > 420) break; if (rel < -460) continue; const st = f.st ||= {};
+    this.t += dt; const { P, route, snd, world } = this, pr = P.proto, O = this.obs; O.length = 0; P.nl = 0; for (const k in pr) pr[k].visible = false; for (const o of [P.loco, P.wlan, P.bike, P.spray]) if (o) o.visible = false; this.ice = 0; this.salt = 0; this.hum = 0; this.splash = 0; this.near = null; let jn = null; const t = this.t; let hum = 0, humT = 0; this.home = null; this.water = 0; this.inTunnel = false; snd.pass.set(0); snd.rail.set(0); snd.river.set(0);
+    for (const f of route.features) { const rel = f.s - c.s; if (rel > 420 && f.type !== 'tunnel') break; if (rel < -460) continue; const st = f.st ||= {};
       switch (f.type) {
         case 'station': if (rel < 240 && rel > -130) { const g = this.show(pr.station, f.s, 0, f.side < 0 ? Math.PI : 0, 0, true); for (const [x, z] of [[9.6, -3.2], [13.2, 3.2], [9.6, 3.2]]) this.L(g, x, 4.3, z, PALE, 1700, 42, 0, -1, 0, -.15, .75); this.L(g, 11.4, 5.6, 0, PALE, 700, 64); this.L(g, 19.6, 1.8, .6, WARM, 380, 30); this.L(g, 7.7, 4.6, -9.2, [1, .62, .5], 260, 34); } break;
         case 'farmhouse': case 'home': if (rel < 200 && rel > -120) { const g = this.show(pr.farmhouse, f.s, f.side * 12.5, f.side < 0 ? Math.PI : 0, 0); P.homeSign.visible = f.type === 'home'; const fl = 1 - .06 * noise2(t * 7, 3); P.glow(P.pbulb, fl); this.L(g, 4.6, 2.55, .85, WARM, 800 * fl, 50); this.L(g, 4.4, 2.0, 2.8, WARM, 90, 20); this.L(g, 4.4, 4.4, 3.2, WARM, 60, 18); if (f.type === 'home') this.home = f; } break;
@@ -27,9 +29,14 @@ export class Meet {
         case 'tractor': this.tractor(dt, f, st, rel, c, pr.tractor); hum = Math.max(hum, st.on ? 1 : 0); break;
         case 'car': case 'truck': this.oncoming(dt, f, st, rel, c, pr[f.type]); if (f.type === 'truck' && st.on) humT = 1; break;
         case 'water': { const u = Math.abs(rel); if (u < f.len * .55) this.water = Math.max(this.water, smooth(f.len * .55, f.len * .3, u) * smooth(4, 2.6, Math.abs(c.car.d))); if (u < f.len * .5 && !st.sp && c.v > 5) { st.sp = 1; snd.splash(clamp(c.v / 18)); this.say2 = 'splash'; } } break;
-        case 'hilltop': if (rel < 150 && !st.m) { st.m = 1; this.say('Above the fog.', 5); } break; } }
-    if (!hum) snd.trac.set({ rpm: 700, vol: 0 }); if (!humT) snd.truck.set({ rpm: 700, vol: 0 });
+        case 'hilltop': if (rel < 150 && !st.m) { st.m = 1; this.say('Above the fog.', 5); } break; case 'tunnel': this.tunnel(f, st, rel, c); break;
+        default: if (HAZ[f.type]) HAZ[f.type].run(this, dt, f, st, rel, c); else if (SITES[f.type]) this.place(dt, f, st, rel, c, pr[f.type]); } }
+    if (!hum && !this.hum) snd.trac.set({ rpm: 700, vol: 0 }); if (!humT) snd.truck.set({ rpm: 700, vol: 0 });
     if (jn) { if (P.jf !== jn || P.jo !== world.org.x + ':' + world.org.z) P.junction(jn); world.branch(jn); } else { P.jg.visible = false; P.jf = null; world.branch(null); } this.jn = jn; }
+  at3(s, d, y) { const R = this.route, p = R.at(clamp(s, 0, R.n - 3), this._a ||= {}), o = this.world.org; return { x: p.x + Math.cos(p.h) * d - o.x, y: p.y + y, z: p.z + Math.sin(p.h) * d - o.z }; }
+  siteLamps(g) { const L = g.userData.site.lamps; for (const l of L) { const v = l.an ? l.an(this.t) : 1, k = typeof v === 'number' ? v : 1, q = typeof v === 'object' ? v : l.s; if (l.on) V.copy(l.on.position).add(W.set(0, l.on.userData.lamp[1], 0)); this.L(g, l.x, l.on ? V.y : l.y, l.z, l.c, l.I * k, l.R, ...(l.s ? [q[0], q[1], q[2], l.s[3], l.s[4]] : [])); } }
+  place(dt, f, st, rel, c, g) { const D = SITES[f.type], far = D.horn ? 420 : D.near ? 130 : 260; if (rel > far || rel < -150) return; const sd = D.sea ? this.route.sea || f.side : f.side; this.show(g, f.s, sd * D.d, sd < 0 && !D.near ? Math.PI : 0, 0); D.move?.(g, this.t, dt, { wl: this.route.road.wl ?? -1 }); if (D.move) g.updateMatrixWorld(true); this.siteLamps(g); if (D.near && Math.abs(rel) < 13) this.near = f; if (D.horn) { st.h = (st.h ?? 3) - dt; if (st.h < 0) { st.h = D.horn; this.snd.fogHorn(this.pos(g, 6)); } } if (!st.v && rel < 12) { st.v = 1; this.seen?.(f.type); } }
+  tunnel(f, st, rel, c) { const e = f.s + f.len; if (rel > 170 || c.s > e + 120) return; const g = this.P.tunnelFor(f), U = g.userData.site; this.show(g, f.s, 0, 0, 0, true); this.inTunnel = c.s > f.s && c.s < e; const q = c.s - f.s; for (const [z, p] of U.spots) if (z > q - 14 && z < q + 46) this.L(g, p[0], p[1] - .12, p[2], [1, .56, .18], 420, 26, 0, -1, 0, -.05, .7); if (rel < 0 && !st.v) { st.v = 1; this.seen?.('tunnel'); } }
   say(m, s = 4) { this.msgs.push([m, s]); }
   // ---------- train: lights first, then the horn, then the ground shakes ----------
   train(dt, f, st, rel, c, g) { const { P, snd, t } = this, sp = 12.5, len = 152; if (f.train && !st.on && !st.done && rel < 175 && rel > 12) { st.on = 1; st.T = 0; st.x = -sp * clamp(rel / Math.max(c.v, 7) + .5, 8.5, 15); st.h = 0; } let k1 = 0, k2 = 0;
