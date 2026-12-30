@@ -1,0 +1,23 @@
+// SimPack - Home Aquarium: a macro lens. Smooth out of focus discs without dotted edges, and the wobble of water seen from above.
+// Produced by Jack Orville Rose Jr
+import * as THREE from 'three';
+import { U, WAVE, HX, HZ } from './optics.js';
+
+const COC = `uniform sampler2D t; uniform float focus, range, maxR, aspect; uniform vec2 px; float coc(float z){ return clamp((z - focus) / range * (focus / max(z, .01)), -1., 1.); } float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }`;
+export function macroLens(sim) {
+  const post = sim.post, u = () => ({ t: { value: null }, focus: { value: 1 }, range: { value: 1 }, maxR: { value: .01 }, aspect: { value: 1.7 }, px: { value: new THREE.Vector2() } }), old = post.mDof;
+  // 1. half size picture, highlights tamed, blur size kept beside the colour
+  const pre = post._mat(COC + `void main(){ vec3 s = vec3(0.); float w = 0., c = 9.; for (int i = 0; i < 4; i++) { vec2 q = vUv + (vec2(i & 1, i >> 1) - .5) * px * .5; vec3 k = min(texture(t, q).rgb, vec3(40.)); float g = 1. / (1. + max(k.r, max(k.g, k.b)) * .35); s += k * g; w += g; c = min(c, coc(linZ(q))); } o = vec4(s / w, c); }`, u());
+  // 2. gather: every sample spreads its light over its own disc; far things never bleed over near ones
+  const main = post._mat(COC + `void main(){ vec4 C = texture(t, vUv); float c0 = C.a, r0 = abs(c0) * maxR, a0 = ign(gl_FragCoord.xy) * 6.2832, near = 0.; float m2 = maxR * maxR, wc = 1. / max(r0 * r0 / m2, .012); vec3 s = C.rgb * wc * .6; float w = wc * .6;
+    for (int i = 0; i < NT; i++) { float r = sqrt((float(i) + .5) / float(NT)) * maxR, a = a0 + float(i) * 2.399963; vec2 q = vUv + vec2(cos(a) / aspect, sin(a)) * r; q = (floor(q / px) + .5) * px; vec4 k = texture(t, q); float ck = abs(k.a) * maxR, e = k.a > c0 ? min(ck, r0 * 1.05) : ck, f = smoothstep(r - .0011, r + .0009, e); float g = f / max(e * e / m2, .012) * (1. + .20 * smoothstep(.55, 1., r / max(e, 1e-5))); s += k.rgb * g; w += g; if (k.a < c0 - .06 && k.a < 0.) near += f; }
+    o = vec4(s / w, max(clamp(abs(c0) * 1.7 - .04, 0., 1.), clamp(near / float(NT) * 2.6, 0., 1.))); }`, u(), { NT: old.defines.NT });
+  // 3. a tiny blur that melts what is left of the sampling pattern
+  const fin = post._mat(`uniform sampler2D t; uniform vec2 px; void main(){ vec4 c = texture(t, vUv); vec3 s = c.rgb * 1.2; float w = 1.2, a = c.a * 1.2; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { if (x == 0 && y == 0) continue; vec4 k = texture(t, vUv + vec2(x, y) * px); float g = (1. - .32 * float(abs(x) + abs(y))) * smoothstep(.45, .0, abs(k.a - c.a)); s += k.rgb * g; a += k.a * g; w += g; } o = vec4(s / w, a / w); }`, { t: { value: null }, px: { value: new THREE.Vector2() } });
+  const O = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }, A = new THREE.WebGLRenderTarget(4, 4, O), B = new THREE.WebGLRenderTarget(4, 4, O), pass = post._pass.bind(post); post.mDof = main;
+  post._pass = (m, target) => { if (m !== main || target !== post.tDof) return pass(m, target); const w = target.width, h = target.height, M = main.uniforms, F = pre.uniforms; if (A.width !== w || A.height !== h) { A.setSize(w, h); B.setSize(w, h); } for (const k of ['focus', 'range', 'maxR', 'aspect', 't', 'tDepth']) F[k].value = M[k].value; F.nearFar.value.copy(M.nearFar.value); F.px.value.set(1 / w, 1 / h); pass(pre, A); M.t.value = A.texture; M.px.value.set(1 / w, 1 / h); pass(main, B); fin.uniforms.t.value = B.texture; fin.uniforms.px.value.set(1 / w, 1 / h); pass(fin, target); };
+  // looking down through the ripples: the picture itself wobbles with the slope of the water
+  const top = { uW: { value: 0 }, uInv: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uWv: U.uWv, uRip: U.uRip, uT: U.uT, uFlow: U.uFlow, uLevel: U.uLevel };
+  post.setCustom({ uniforms: top, glsl: `uniform float uW, uLevel; uniform mat4 uInv; uniform vec3 uEye; ${WAVE} vec2 simWarp(vec2 uv){ if (uW < .01) return uv; vec4 q = uInv * vec4(uv * 2. - 1., .5, 1.); vec3 d = normalize(q.xyz / q.w - uEye); if (d.y > -.05) return uv; float s = (uLevel - uEye.y) / d.y; vec3 p = uEye + d * s; vec2 e = abs(p.xz) - vec2(${HX.toFixed(2)}, ${HZ.toFixed(2)}); float in_ = smoothstep(.0, -.03, max(e.x, e.y)); vec3 w = wave(p.xz); return uv + vec2(w.y, -w.z) * in_ * uW * .055 / s; } vec3 simColor(vec3 c, vec2 uv){ return c; }` });
+  return { top, look(camera, on) { top.uW.value = on; if (on) { top.uInv.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); top.uEye.value.setFromMatrixPosition(camera.matrixWorld); } }, dispose() { A.dispose(); B.dispose(); pre.dispose(); fin.dispose(); old.dispose(); } };
+}

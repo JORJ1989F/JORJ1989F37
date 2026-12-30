@@ -26,7 +26,7 @@ export class Tank {
   ppm() { return { tan: this.tan * NH4, nh3: this.nh3 * 1.216, no2: this.no2 * NO2, no3: this.no3 * NO3, ph: this.ph, kh: this.kh, temp: this.temp, o2: this.o2, co2: this.co2 }; }
   get cycled() { return this.aob > .5 && this.nob > .35 && this.tan * NH4 < .25 && this.no2 * NO2 < .25; }
   // ---- animals ----
-  addFish(k, o = {}) { const S = this.SP[k], names = S.names || ['Friend'], used = new Set(this.fish.map(f => f.name)), free = names.filter(n => !used.has(n)); let name = free.length ? free[this.rng() * free.length | 0] : names[this.rng() * names.length | 0] + ' ' + (2 + (this.rng() * 8 | 0)); const f = { id: this.nid++, k, name, sex: this.rng() < .5 ? 'm' : 'f', age: 90 + this.rng() * 200, size: .82 + this.rng() * .16, hunger: .35 + this.rng() * .2, stress: .25, health: .92, sick: 0, brood: this.rng() * 20, ...o }; this.fish.push(f); return f; }
+  addFish(k, o = {}) { const S = this.SP[k], names = S.names || ['Friend'], used = new Set(this.fish.map(f => f.name)), free = names.filter(n => !used.has(n)); let name = free.length ? free[this.rng() * free.length | 0] : names[this.rng() * names.length | 0] + ' ' + (2 + (this.rng() * 8 | 0)); const f = { id: this.nid++, k, name, sex: this.rng() < .5 ? 'm' : 'f', age: 90 + this.rng() * 200, size: .74 + this.rng() * .25, hunger: .35 + this.rng() * .2, stress: .25, health: .92, sick: 0, brood: this.rng() * 20, ...o }; this.fish.push(f); return f; }
   living(k) { return this.fish.filter(f => !f.dead && (!k || f.k === k)); }
   need(f) { return .0068 * (this.SP[f.k].g * f.size ** 3 / .3) ** .6; }            // grams of flake a day
   eat(f, g) { f.hunger = Math.max(0, f.hunger - .85 * g / this.need(f)); this.gut += g * 75 * .72; this.waste += g * 75 * .2; f.ate = this.t; }
