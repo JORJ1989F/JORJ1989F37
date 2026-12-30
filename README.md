@@ -1,6 +1,6 @@
 # JORJ1989F37: SimPack
 
-**SimPack** is eight realistic simulators in one app. Each one happens at its own hour of the night. Pick an hour and go in.
+**SimPack** is nine realistic simulators in one app. Each one happens at its own hour of the night. Pick an hour and go in.
 
 | Hour | Sim | What you do |
 | --- | --- | --- |
@@ -11,6 +11,7 @@
 | 4:00 am | Street Sweeper | Clean the empty downtown streets before the city wakes up. |
 | 4:45 am | Garbage Truck | Work the arm, crush the load, and clear the whole route before sunrise. |
 | 5:52 am | Fishing at Dawn | Mist, still water and one rod. Read the lake and land the big one. |
+| 6:30 am | Camper Van in the Rain | Parked on an ocean cliff. Make coffee, fix the drips, and watch the storm roll in. |
 | 12:20 pm | Drowned Town | Dive the streets of a town that has been under a lake for seventy years. |
 
 - Full controller support in every menu and every sim, plus keyboard and mouse, and touch

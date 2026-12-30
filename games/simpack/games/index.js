@@ -8,5 +8,6 @@ export const GAMES = [
   { id: 'sweeper', hour: '4:00 am', title: 'Street Sweeper', blurb: 'Clean the empty downtown streets before the city wakes up.' },
   { id: 'garbage', hour: '4:45 am', title: 'Garbage Truck', blurb: 'Work the arm, crush the load, and clear the whole route before sunrise.' },
   { id: 'fishing', hour: '5:52 am', title: 'Fishing at Dawn', blurb: 'Mist, still water and one rod. Read the lake and land the big one.' },
+  { id: 'campervan', hour: '6:30 am', title: 'Camper Van in the Rain', blurb: 'Parked on an ocean cliff. Make coffee, fix the drips, and watch the storm roll in.' },
   { id: 'drowned', hour: '12:20 pm', title: 'Drowned Town', blurb: 'Dive the streets of a town that has been under a lake for seventy years.' }
 ];

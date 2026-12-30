@@ -6,7 +6,7 @@ const hs = (x, y) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 66
 export const noise2 = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const a = hs(i, j), b = hs(i + 1, j), c = hs(i, j + 1), d = hs(i + 1, j + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
 export const fbm2 = (x, y) => noise2(x, y) * .55 + noise2(x * 2.1 + 5.2, y * 2.1 + 1.3) * .3 + noise2(x * 4.3 + 9.1, y * 4.3 + 7.7) * .15;
 export const HALF = 3.7, LANE = 1.85, BANK = 6.4;            // half road width, lane centre, half width of the strip that takes tracks
-export const DS = .5, DD = .4, BINS = 32;                    // the pressed-snow grid: metres along, metres across, columns
+export const DS = .5, DD = .4, BINS = 50;                    // the pressed-snow grid: metres along, metres across, columns
 
 export const WAYS = { pass: ['Over the pass', 'Shortest. Steep, deep drifts, an avalanche shed and a tunnel.'], valley: ['Valley road', 'Longest, but lower. A diner, the railway, more traffic.'], lake: ['Lake road', 'Flat and fast. Six miles of ice and nothing to stop the wind.'] };
 
