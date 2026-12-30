@@ -1,0 +1,41 @@
+# JORJ1989F37: SimPack
+
+**SimPack** is three realistic simulators in one app. Each one happens at its own hour of the night. Pick an hour and go in.
+
+| Hour | Sim | What you do |
+| --- | --- | --- |
+| 9:10 pm | Home Aquarium | Build a planted tank, keep the water safe, and raise fish that behave like real ones. |
+| 2:15 am | Deep Fog | Drive home on a back road when you can only see ten feet ahead. |
+| 4:00 am | Street Sweeper | Clean the empty downtown streets before the city wakes up. |
+
+- Full controller support in every menu and every sim, plus keyboard and mouse, and touch
+- Draws at up to 3840 x 2160, and keeps itself smooth by itself
+- Volumetric fog and light, mirror reflections, photo-scanned materials, sound made live
+- Save states in every sim, and save codes that move to another device
+
+Part of [J@ck's Projects](https://jorj1989f.github.io/JORJ1989F10/).
+
+## Turn the site on
+
+1. Open **Settings**, then **Pages** in this repository.
+2. Under **Branch**, choose **main** and **/ (root)**, then **Save**.
+3. After a few minutes it is at https://jorj1989f.github.io/JORJ1989F37/games/simpack/
+
+Everything it needs is in its folder. Browsers block this kind of page when it is opened straight from a disk, so run a small server in this folder first, such as `python3 -m http.server`, and open http://localhost:8000/games/simpack/
+
+## What is inside
+
+| Folder | What it holds |
+| --- | --- |
+| `games/simpack/core/` | The shared engine: picture, sound, controls, menus, saves |
+| `games/simpack/games/` | One folder for each sim |
+| `games/simpack/assets/` | Materials, night skies, models and the typeface |
+| `games/simpack/vendor/` | three.js and ez-tree (both MIT) |
+| `games/simpack/art/` | Cover, banner and pictures for the library |
+| `games/shared/` | The play box and the F10 options menu |
+
+## Credits
+
+Materials and sky photos: Poly Haven and ambientCG (CC0). Lantern and barramundi: Microsoft, Khronos samples (CC0). Concept car: from a public domain model by Unity Fan, Khronos samples (CC BY 4.0). Snapper and gull: Babylon.js assets (CC BY 4.0). Trees: ez-tree by Daniel Greenheck (MIT). 3D: three.js (MIT). Typeface: Archivo (OFL).
+
+Produced by Jack Orville Rose Jr 2026

@@ -1,0 +1,46 @@
+// SimPack - synthesised sound. Everything you hear is made here, no recordings.
+// Produced by Jack Orville Rose Jr
+export class Audio {
+  constructor() { this.ctx = null; this.vol = { master: .8, ambience: 1, effects: 1 }; this.nodes = new Set(); this.muted = false; }
+  start() { // call from a click
+    if (!this.ctx) { try { const C = window.AudioContext || window.webkitAudioContext; const c = this.ctx = new C(); this.master = c.createGain(); this.comp = c.createDynamicsCompressor(); this.comp.threshold.value = -16; this.comp.ratio.value = 5; this.master.connect(this.comp).connect(c.destination);
+      this.bus = { ambience: c.createGain(), effects: c.createGain() }; this.verb = c.createConvolver(); this.verb.buffer = this._ir(2.6, 2.4); this.wet = c.createGain(); this.wet.gain.value = .5; this.verb.connect(this.wet).connect(this.master); for (const b of Object.values(this.bus)) b.connect(this.master); this.buf = { white: this._noise(0), pink: this._noise(1), brown: this._noise(2) }; this.apply(); } catch { this.ctx = null; } }
+    this.ctx?.resume?.(); return this.ctx;
+  }
+  apply() { if (!this.ctx) return; const t = this.ctx.currentTime, v = this.vol; this.master.gain.setTargetAtTime(this.muted ? 0 : v.master, t, .05); this.bus.ambience.gain.setTargetAtTime(v.ambience, t, .05); this.bus.effects.gain.setTargetAtTime(v.effects, t, .05); }
+  suspend(on) { if (this.ctx) on ? this.ctx.suspend() : this.ctx.resume(); }
+  _noise(kind) { const c = this.ctx, n = c.sampleRate * 5, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); let a = 0, p = [0, 0, 0]; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; if (kind === 0) d[i] = w * .5; else if (kind === 1) { p[0] = .997 * p[0] + w * .03; p[1] = .963 * p[1] + w * .075; p[2] = .57 * p[2] + w * .25; d[i] = (p[0] + p[1] + p[2] + w * .05) * .8; } else { a = (a + .02 * w) / 1.02; d[i] = a * 3.4; } } const f = 4000; for (let i = 0; i < f; i++) { const k = i / f; d[i] = d[i] * k + d[n - f + i] * (1 - k); } return b; }
+  _ir(sec, dec) { const c = this.ctx, n = c.sampleRate * sec | 0, b = c.createBuffer(2, n, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let lp = 0; for (let i = 0; i < n; i++) { const t = i / n; lp += ((Math.random() * 2 - 1) - lp) * (.75 - .6 * t); d[i] = lp * (1 - t) ** dec; } } return b; }
+  setReverb(sec = 2.6, wet = .5, dec = 2.4) { if (this.ctx) { this.verb.buffer = this._ir(sec, dec); this.wet.gain.value = wet; } }
+  // An output with optional 3D position and reverb send. returns { in, gain, pan, set(vol,glide), at(x,y,z), stop() }
+  out({ bus = 'effects', gain = 1, send = 0, pos = null, ref = 2, roll = 1, lp = 0 } = {}) {
+    const c = this.ctx; if (!c) return null; const g = c.createGain(); g.gain.value = gain; let tail = g, f, p; if (lp) { f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; tail = tail.connect(f); }
+    if (pos) { p = c.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = ref; p.rolloffFactor = roll; tail = tail.connect(p); } tail.connect(this.bus[bus]); if (send) { const s = c.createGain(); s.gain.value = send; tail.connect(s).connect(this.verb); }
+    const o = { in: g, gain: g.gain, filter: f, pan: p, set: (v, k = .08) => g.gain.setTargetAtTime(v, c.currentTime, k), at: (x, y, z) => { if (!p) return; if (p.positionX) { p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z; } else p.setPosition(x, y, z); }, stop: () => { g.gain.setTargetAtTime(0, c.currentTime, .1); setTimeout(() => { try { tail.disconnect(); } catch {} }, 600); } }; if (pos) o.at(pos.x, pos.y, pos.z); return o;
+  }
+  // Endless filtered noise: wind, water, fire bed, tyres, fans. returns out + { freq(v,k), rate(v) }
+  loop({ noise = 'pink', type = 'bandpass', freq = 500, q = .7, rate = 1, ...o } = {}) {
+    const out = this.out({ bus: 'ambience', ...o }); if (!out) return stub; const c = this.ctx, s = c.createBufferSource(); s.buffer = this.buf[noise]; s.loop = true; s.playbackRate.value = rate; const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; s.connect(f).connect(out.in); s.start(0, Math.random() * 4); const stop0 = out.stop;
+    const h = { ...out, freq: (v, k = .08) => f.frequency.setTargetAtTime(v, c.currentTime, k), q: v => { f.Q.value = v; }, rate: (v, k = .08) => s.playbackRate.setTargetAtTime(v, c.currentTime, k), stop: () => { stop0(); try { s.stop(c.currentTime + .6); } catch {} this.nodes.delete(h); } }; this.nodes.add(h); return h;
+  }
+  // Tone or chord partials. freq may glide with to
+  tone({ freq = 440, to, type = 'sine', dur = .3, attack = .005, gain = .3, detune = 0, delay = 0, fm = 0, fmRate = 5, ...o } = {}) {
+    const out = this.out({ gain: 1, ...o }); if (!out) return; const c = this.ctx, t = c.currentTime + delay, s = c.createOscillator(), e = c.createGain(); s.type = type; s.frequency.setValueAtTime(freq, t); if (to) s.frequency.exponentialRampToValueAtTime(Math.max(1, to), t + dur); s.detune.value = detune; if (fm) { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = fmRate; lg.gain.value = fm; l.connect(lg).connect(s.frequency); l.start(t); l.stop(t + dur + .1); } e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(gain, t + attack); e.gain.exponentialRampToValueAtTime(1e-4, t + dur); s.connect(e).connect(out.in); s.start(t); s.stop(t + dur + .05); s.onended = () => setTimeout(() => out.stop(), 50);
+  }
+  // Noise hit: splash, crackle, clunk, hiss, footstep
+  hit({ noise = 'white', type = 'bandpass', freq = 1000, to, q = 1, dur = .15, attack = .002, gain = .5, delay = 0, rate = 1, ...o } = {}) {
+    const out = this.out({ gain: 1, ...o }); if (!out) return; const c = this.ctx, t = c.currentTime + delay, s = c.createBufferSource(), f = c.createBiquadFilter(), e = c.createGain(); s.buffer = this.buf[noise]; s.playbackRate.value = rate; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(freq, t); if (to) f.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + dur); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(gain, t + attack); e.gain.exponentialRampToValueAtTime(1e-4, t + dur); s.connect(f).connect(e).connect(out.in); s.start(t, Math.random() * 4); s.stop(t + dur + .05); s.onended = () => setTimeout(() => out.stop(), 50);
+  }
+  // Metal / glass / wood body: a set of decaying partials
+  ring({ base = 400, ratios = [1, 2.76, 5.4, 8.9], dur = .8, gain = .25, ...o } = {}) { ratios.forEach((r, i) => this.tone({ freq: base * r * (1 + (Math.random() - .5) * .01), dur: dur / (1 + i * .7), gain: gain / (1 + i * .9), attack: .001, ...o })); }
+  // Engine: baseRpm sample built from firing pulses. returns { set({rpm, load, vol}), stop }
+  engine({ cylinders = 6, diesel = true, gain = .5, lp = 900, ...o } = {}) {
+    const out = this.out({ gain, ...o }); if (!out) return { set() {}, stop() {}, at() {} }; const c = this.ctx, sr = c.sampleRate, base = 900, fire = base / 120 * cylinders, cyc = 16, n = Math.round(sr / fire * cylinders * cyc), b = c.createBuffer(1, n, sr), d = b.getChannelData(0), tune = Array.from({ length: cylinders }, () => .8 + Math.random() * .4);
+    for (let k = 0; k < cylinders * cyc; k++) { const st = Math.round(k * sr / fire), am = tune[k % cylinders] * (.92 + Math.random() * .16), f0 = 58 + (k % cylinders) * 2.5; let lpn = 0; for (let i = 0; i < sr * .16; i++) { const t = i / sr, w = Math.random() * 2 - 1; lpn += (w - lpn) * .25; const v = am * (Math.sin(2 * Math.PI * f0 * t) * Math.exp(-t * 34) * .8 + Math.sin(2 * Math.PI * f0 * 2.7 * t) * Math.exp(-t * 60) * .35 + lpn * Math.exp(-t * (diesel ? 95 : 160)) * (diesel ? .7 : .3) + (diesel ? w * Math.exp(-t * 420) * .5 : 0)); d[(st + i) % n] += v * .5; } }
+    const s = c.createBufferSource(); s.buffer = b; s.loop = true; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; const sh = c.createWaveShaper(), cv = new Float32Array(257); for (let i = 0; i < 257; i++) cv[i] = Math.tanh((i / 128 - 1) * 1.8); sh.curve = cv; s.connect(sh).connect(f).connect(out.in); s.start();
+    const h = { at: out.at, set: ({ rpm = 700, load = 0, vol = 1 }) => { const t = c.currentTime; s.playbackRate.setTargetAtTime(rpm / base, t, .06); f.frequency.setTargetAtTime(lp * (.45 + .9 * load + rpm / 3200), t, .08); out.gain.setTargetAtTime(gain * vol * (.55 + .45 * load), t, .08); }, stop: () => { out.stop(); try { s.stop(c.currentTime + .6); } catch {} this.nodes.delete(h); } }; this.nodes.add(h); return h;
+  }
+  listener(camera) { const l = this.ctx?.listener; if (!l) return; const e = camera.matrixWorld.elements, t = this.ctx.currentTime; if (l.positionX) { l.positionX.setTargetAtTime(e[12], t, .02); l.positionY.setTargetAtTime(e[13], t, .02); l.positionZ.setTargetAtTime(e[14], t, .02); l.forwardX.value = -e[8]; l.forwardY.value = -e[9]; l.forwardZ.value = -e[10]; l.upX.value = e[4]; l.upY.value = e[5]; l.upZ.value = e[6]; } else { l.setPosition(e[12], e[13], e[14]); l.setOrientation(-e[8], -e[9], -e[10], e[4], e[5], e[6]); } }
+  stopAll() { for (const n of [...this.nodes]) n.stop(); this.nodes.clear(); }
+}
+const stub = { set() {}, at() {}, freq() {}, q() {}, rate() {}, stop() {}, gain: { value: 0, setTargetAtTime() {} } };
