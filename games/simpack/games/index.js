@@ -6,5 +6,6 @@ export const GAMES = [
   { id: 'deepfog', hour: '2:15 am', title: 'Deep Fog', blurb: 'Drive home on a back road when you can only see ten feet ahead.' },
   { id: 'sweeper', hour: '4:00 am', title: 'Street Sweeper', blurb: 'Clean the empty downtown streets before the city wakes up.' },
   { id: 'garbage', hour: '4:45 am', title: 'Garbage Truck', blurb: 'Work the arm, crush the load, and clear the whole route before sunrise.' },
+  { id: 'fishing', hour: '5:52 am', title: 'Fishing at Dawn', blurb: 'Mist, still water and one rod. Read the lake and land the big one.' },
   { id: 'drowned', hour: '12:20 pm', title: 'Drowned Town', blurb: 'Dive the streets of a town that has been under a lake for seventy years.' }
 ];
