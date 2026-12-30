@@ -1,13 +1,15 @@
 # JORJ1989F37: SimPack
 
-**SimPack** is eleven realistic simulators in one app. Each one happens at its own hour of the night. Pick an hour and go in.
+**SimPack** is thirteen realistic simulators in one app. Each one happens at its own hour of the night. Pick an hour and go in.
 
 | Hour | Sim | What you do |
 | --- | --- | --- |
 | 8:00 pm | Snowed-In Cabin | Split wood, feed the stove, cook supper, and watch the blizzard bury the windows. |
 | 9:10 pm | Home Aquarium | Build a planted tank, keep the water safe, and raise fish that behave like real ones. |
 | 9:30 pm | Ice Fishing Shack | Drill the hole, feed the tiny stove, and listen to the lake groan under the northern lights. |
+| 10:30 pm | Night Rideshare | Pick up strangers in the rain, read their mood in the mirror, and guard your star rating. |
 | 11:40 pm | Campfire | Gather wood, strike a spark, and keep one fire alive in a dark forest until morning. |
+| 12:45 am | Late Night Delivery | Grab the food while it is hot, find the right door, and earn the tip. |
 | 2:15 am | Deep Fog | Drive home on a back road when you can only see ten feet ahead. |
 | 3:05 am | Snowblind | Drive through a whiteout when the road, the sky and the ditch are all the same white. |
 | 4:00 am | Street Sweeper | Clean the empty downtown streets before the city wakes up. |
