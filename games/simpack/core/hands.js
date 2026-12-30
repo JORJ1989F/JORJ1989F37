@@ -33,7 +33,7 @@
 // place(side, worldPoint, { dir, up, pose, time, anchor: 'palm'|'tip'|'wrist' })  dir: where the fingers point, up: where the back of the hand looks
 // where(side, 'palm'|'index'|'thumb'|'wrist') -> world Vector3        isBusy(side)        visible        ready (promise)
 //
-// COST  2 draw calls (3 with watch or ring), 20 to 28 thousand triangles for both arms, under 0.1 ms a frame, 0.7 MB to load (only the hand or glove in use).
+// COST  2 draw calls (3 with watch or ring), 26 to 30 thousand triangles for both arms, under 0.1 ms a frame, 0.7 MB to load (only the hand or glove in use).
 // Meshes and maps are made by /home/claude/tools/t_hands/all.sh (sculpted in code, no outside models).
 import * as THREE from 'three';
 import { getNoise3D } from './post.js';
@@ -225,8 +225,9 @@ const CROSS = v(-.005, 0, -.0795);
 const gripQ = (phi, psi) => { const X0 = v(0, -1, 0), Y = v(Math.cos(phi), 0, Math.sin(phi)), Z = v().crossVectors(X0, Y).multiplyScalar(Math.cos(psi)).addScaledVector(X0, Math.sin(psi)); return new Q4().setFromRotationMatrix(new M4().makeBasis(v().crossVectors(Y, Z), Y, Z)); };
 function solveGrip(rig, sd, { phi = 14 * D, psi = 20 * D, tube = .015, cross = CROSS, thumbUp = 1, start = null, squeeze = SQUEEZE, cup = null, wrapThumb = false, max = 78 * D } = {}) {
   const f = POSES.relaxed.slice(), X0 = v(0, -1, 0), Y = v(Math.cos(phi), 0, Math.sin(phi)), Z0 = v().crossVectors(X0, Y), Z = Z0.clone().multiplyScalar(Math.cos(psi)).addScaledVector(X0, Math.sin(psi)), X = v().crossVectors(Y, Z), q = new Q4().setFromRotationMatrix(new M4().makeBasis(X, Y, Z)), p = v(cross.x, -(.0165 + tube), cross.z).applyQuaternion(q).negate(), a = v();
-  for (let k = 0; k < 6; k++) { let m = 1; for (const s of rig.palm) { a.set(s[0], s[1], s[2]).applyQuaternion(q).add(p); m = Math.min(m, sd(a.x, a.y, a.z) - s[3]); } p.addScaledVector(Y, -(m + squeeze * 1.2) * .9); }
-  const qi = q.clone().invert(), local = (x, y, z) => { a.set(x, y, z).applyQuaternion(q).add(p); return sd(a.x, a.y, a.z); }; f[21] = cup ?? clamp(.95 - tube * 9, .15, .9); const thin = clamp((.045 - tube) / .035); [4, 1, -4, -10].forEach((s, i) => { f[i * 4 + 1] = s * thin * D; }); for (let d = 1; d < 5; d++) curl(rig, d, f, local, { max, squeeze }); const along = v(0, thumbUp, wrapThumb ? 0 : -.12).normalize().applyQuaternion(qi); const x = thumb(rig, f, local, wrapThumb ? { alongK: 0, start } : { along, alongK: 46, start }); return { p, q, f, th: x, phi, psi }; }
+  f[21] = cup ?? clamp(.95 - tube * 9, .15, .9); const pads = rig.palm.map(s => { const c = s[0] > .020 ? CUP[1] : s[0] > .010 ? CUP[0] : null; if (!c) return s; a.set(s[0], s[1], s[2]).sub(c.o).applyQuaternion(_qa.setFromAxisAngle(c.a, -f[21] * c.k)).add(c.o); return [a.x, a.y, a.z, s[3] + .0008]; }); // the cupped palm is what touches
+  for (let k = 0; k < 8; k++) { let m = 1; for (const s of pads) { a.set(s[0], s[1], s[2]).applyQuaternion(q).add(p); m = Math.min(m, sd(a.x, a.y, a.z) - s[3]); } p.addScaledVector(Y, -(m + squeeze * 1.2) * .9); }
+  const qi = q.clone().invert(), local = (x, y, z) => { a.set(x, y, z).applyQuaternion(q).add(p); return sd(a.x, a.y, a.z); }; const thin = clamp((.045 - tube) / .035); [4, 1, -4, -10].forEach((s, i) => { f[i * 4 + 1] = s * thin * D; }); for (let d = 1; d < 5; d++) curl(rig, d, f, local, { max, squeeze }); const along = v(0, thumbUp, wrapThumb ? 0 : -.12).normalize().applyQuaternion(qi); const x = thumb(rig, f, local, wrapThumb ? { alongK: 0, start } : { along, alongK: 46, start }); return { p, q, f, th: x, phi, psi }; }
 const torus = (R, r) => (x, y, z) => Math.hypot(Math.hypot(x + R, y) - R, z) - r, rod = r => (x, y, z) => Math.hypot(x, z) - r, ball = (r, y0 = 0) => (x, y, z) => Math.hypot(x, y - y0, z) - r;
 class RimTable { // one solved grip for every ten degrees of rim, with the wrist as comfortable as it can be there
   constructor(rig, side, wheel, shoulder) { const { R, r, C, Q } = wheel, sd = torus(R, r), N = 36, ph = [], ps = [], arm = new Arm(), W = v(), q = new Q4(), qr = new Q4(); this.N = N; const bias = side.s > 0 ? 0 : 3; this.cost = []; let lp = 16, ls = 20;

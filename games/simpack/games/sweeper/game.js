@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { PlanarReflection } from '../../core/reflect.js';
 import { store } from '../../core/save.js';
 import { h } from '../../core/ui.js';
-import { W, ZONES, YARD, zoneAt, inYard, kerbDist } from './layout.js';
+import { W, ZONES, TOWN, YARD, zoneAt, inYard, kerbDist, setDistrict } from './layout.js';
+import { loadTown } from './towns.js';
 import { textureArrays, masterMaterial, windowMaterial, paneMaterial, roadMaterial, walkMaterial, groundLight, shared } from './mats.js';
 import { LightField } from './light.js';
 import { DirtField } from './dirt.js';
@@ -30,10 +31,9 @@ export default {
   async create(sim, saved) {
     const { scene, camera, post, input, ui } = sim, on = saved?.v === 2 ? saved : null; await document.fonts.load('700 40px Archivo').catch(() => {}); const opt = {}, readOpt = () => { for (const [k, d] of [['units', 'us'], ['pace', 'mid'], ['radio', true], ['wash', true], ['recentre', true]]) opt[k] = sim.gameOpt(k, d); }; readOpt(); const C = career(), want = !on && (store.get('sweeper:want') || saved?.again); store.del('sweeper:want');
     // ---------- world ----------
-    const arr = await textureArrays(sim), light = new LightField(sim.renderer), field = new DirtField(), litterT = litterTiles(sim), marks = drawMarks(sim), refl = new PlanarReflection(sim, { y: 0, scale: .5, far: 130 }); const v4 = () => ({ value: Array.from({ length: 8 }, () => new THREE.Vector4()) }), lamps = { uLP: v4(), uLC: v4(), uLD: v4() };
-    const mats = { master: masterMaterial(arr, light), window: windowMaterial(light), pane: paneMaterial(light), road: groundLight(await roadMaterial(sim, refl, field, marks, litterT), light, lamps), walk: groundLight(await walkMaterial(sim, refl, field), light, lamps) };
-    const city = await buildCity(sim, arr, light, mats); scene.add(city.root); const road = new THREE.Mesh(new THREE.PlaneGeometry(W.w, W.h).rotateX(-Math.PI / 2), mats.road); road.position.set(W.x0 + W.w / 2, 0, W.z0 + W.h / 2); road.receiveShadow = true; scene.add(road); refl.hide.push(road, city.walk, ...city.panes);
-    { const s = (await sim.assets.model('car')).scene, c = city.cars.find(q => q.type === 'sports'); if (c) { const g = s.clone(); g.position.set(c.x, 0, c.z); g.rotation.y = c.a; g.traverse(o => { if (!o.isMesh) return; const m = o.material; if (m.transmission) { o.material = new THREE.MeshStandardMaterial({ color: 0x050607, roughness: .05, transparent: true, opacity: .55 }); } else if (/Paint 1/.test(m.name)) { o.material = m.clone(); o.material.color.set(0x1d3a52); } }); scene.add(g); city.chunks.push({ name: 'sports', group: g, mesh: { geometry: new THREE.BoxGeometry(5, 1, 3).translate(c.x, 0, c.z) } }); } }
+    const D = await loadTown(on ? on.town || 'downtown' : want?.town || C.town || 'downtown'), rules = D.rules || {}; setDistrict(D.plan); const arr = await textureArrays(sim), light = new LightField(sim.renderer), field = new DirtField(), litterT = litterTiles(sim, field.tileNames), marks = drawMarks(sim, D), refl = new PlanarReflection(sim, { y: 0, scale: .5, far: 130 }); const v4 = () => ({ value: Array.from({ length: 8 }, () => new THREE.Vector4()) }), lamps = { uLP: v4(), uLC: v4(), uLD: v4() };
+    const mats = { master: masterMaterial(arr, light), window: windowMaterial(light, arr), pane: paneMaterial(light), tint: paneMaterial(light, .62), road: groundLight(await roadMaterial(sim, refl, field, marks, litterT), light, lamps), walk: groundLight(await walkMaterial(sim, refl, field, litterT), light, lamps) };
+    const city = await buildCity(sim, arr, light, mats, D); scene.add(city.root); const road = new THREE.Mesh(new THREE.PlaneGeometry(W.w, W.h).rotateX(-Math.PI / 2), mats.road); road.position.set(W.x0 + W.w / 2, 0, W.z0 + W.h / 2); road.receiveShadow = true; scene.add(road); refl.hide.push(road, city.walk, ...city.panes);
     const litter = new Litter(sim, light, field), sky = new Sky(sim), truck = new Truck(sim, arr, light); scene.add(litter.root, truck.group); light.boxes = city.boxes;
     // ---------- shift state ----------
     const S = { mode: on?.mode || want?.mode || 'shift', no: on?.no ?? want?.no ?? C.next, hour: on?.hour ?? want?.hour ?? START, seed: on?.seed ?? 7 + (want?.no ?? C.next) * 13, jobs: {}, horns: on?.horns || 0, carHits: on?.carHits || 0, washed: on?.washed || 0, tips: on?.tips || 0, step: on?.step ?? (C.next === 0 && !want?.no && want?.mode !== 'free' ? 0 : 9), ended: false }; let sh = S.mode === 'free' ? { name: 'Free roam', streets: [], jobs: ['ring', 'drain'], text: '' } : shiftAt(S.no); const m = new Machine(C.up); const zi = id => ZONES.findIndex(z => z.id === id);
