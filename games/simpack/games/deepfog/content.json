@@ -1,0 +1,18 @@
+{
+ "before": {
+  "roads": 1,
+  "vehicles": 1,
+  "nights": 1,
+  "jobs": 3,
+  "radio stations": 4
+ },
+ "now": {
+  "roads": 4,
+  "vehicles": 4,
+  "nights": 5,
+  "jobs": 7,
+  "radio stations": 8,
+  "roadside stories": 16,
+  "goals": 26
+ }
+}

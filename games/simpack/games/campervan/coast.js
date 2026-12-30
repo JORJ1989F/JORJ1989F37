@@ -10,7 +10,7 @@ export const beachK = x => smooth(.18, .62, bump(x, BX, 66));
 export const topY = x => -23.2 * bump(x, BX, 80) + 7 * smooth(-190, -250, x) + 5 * bump(x, 232, 90) + (fbm(x * .02 + 9, 4.4, 2) - .5) * 6 * (1 - bump(x, 0, 40)) - 1.5 * bump(x, 52, 40);
 // d: metres inland from the edge (negative over the cliff)
 export function profile(x, d, z) { const b = beachK(x), inl = smooth(30, 150, d), T = topY(x) * (1 - .55 * inl) + 3.4 * inl + d * .012; const round = -1.55 * Math.exp(-Math.max(d, 0) / 3.4); let y;
-  if (d >= 0) y = T + round; else { const yE = topY(x) - 1.55, W = 9 + 4 * noise(x * .06, 7.7), u = -d / W, foot = SEA - 6; const f = u < 1 ? .80 * smooth(-.12, .58, u) + .20 * u - .8 * smooth(-.12, .58, 0) * (1 - u) : 1; const cl = u < 1 ? lerp(yE, foot, clamp(f)) : foot - (u - 1) * 1.6; const s = -d, bank = lerp(yE, SEA + 3.5, smooth(0, 13, s)), sand = SEA + 3.5 - Math.max(0, s - 9) * .066, be = s < 9 ? bank : Math.max(-60, Math.min(bank, sand)); y = lerp(cl, be, b); }
+  if (d >= 0) y = T + round; else { const yE = topY(x) - 1.55, W = 9 + 4 * noise(x * .06, 7.7), u = -d / W, foot = SEA - 6; const f = u < 1 ? .80 * smooth(-.12, .58, u) + .20 * u - .8 * smooth(-.12, .58, 0) * (1 - u) : 1; const cl = u < 1 ? lerp(yE, foot, clamp(f)) : foot - (u - 1) * 1.6; const s = -d, bank = lerp(yE, SEA + 3.5, smooth(0, 13, s)), be = Math.max(-60, bank - Math.max(0, s - 9) * .066); y = lerp(cl, be, b); }
   return y; }
 const TRK = z => 3.05 + Math.sin(z * .09) * 1.8 * smooth(4, 24, z);              // the muddy track comes in from inland and stops beside the van
 export const track = (x, z) => { if (z < -2.6) return 0; const c = TRK(z), a = Math.abs(x - c); return smooth(2.5, 1.5, a) * smooth(-2.6, -.6, z); };

@@ -1,7 +1,9 @@
 // SimPack - thirteen sims, in the order the night happens.
 // Produced by Jack Orville Rose Jr
 export const GAMES = [
+  { id: 'cabin', hour: '8:00 pm', title: 'Snowed-In Cabin', blurb: 'Split wood, feed the stove, cook supper, and watch the blizzard bury the windows.' },
   { id: 'aquarium', hour: '9:10 pm', title: 'Home Aquarium', blurb: 'Build a planted tank, keep the water safe, and raise fish that behave like real ones.' },
+  { id: 'iceshack', hour: '9:30 pm', title: 'Ice Fishing Shack', blurb: 'Drill the hole, feed the tiny stove, and listen to the lake groan under the northern lights.' },
   { id: 'campfire', hour: '11:40 pm', title: 'Campfire', blurb: 'Gather wood, strike a spark, and keep one fire alive in a dark forest until morning.' },
   { id: 'deepfog', hour: '2:15 am', title: 'Deep Fog', blurb: 'Drive home on a back road when you can only see ten feet ahead.' },
   { id: 'snowblind', hour: '3:05 am', title: 'Snowblind', blurb: 'Drive through a whiteout when the road, the sky and the ditch are all the same white.' },
