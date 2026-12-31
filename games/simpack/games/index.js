@@ -1,4 +1,4 @@
-// SimPack - thirteen sims, in the order the night happens.
+// SimPack - thirteen sims, in the order the night happens. Part 2 of a sim has of: the id of Part 1.
 // Produced by Jack Orville Rose Jr
 export const GAMES = [
   { id: 'cabin', hour: '8:00 pm', title: 'Snowed-In Cabin', blurb: 'Split wood, feed the stove, cook supper, and watch the blizzard bury the windows.' },
